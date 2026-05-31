@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phoenix — Acceder</title>
+<style>
+:root {
+  --marino: #1B2A6B;
+  --marino-dark: #111C4A;
+  --azul: #00AEEF;
+  --azul-light: #EEF2FF;
+  --font: 'Century Gothic','CenturyGothic','AppleGothic',sans-serif;
+  --white: #fff;
+  --bg: #F4F7FB;
+  --border: #E2E8F0;
+  --text: #1a2034;
+  --text-sec: #64748B;
+  --error: #e53e3e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.card {
+  background: white;
+  border-radius: 20px;
+  padding: 40px 32px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 4px 32px rgba(27,42,107,0.10);
+}
+.logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.logo-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--marino);
+  letter-spacing: -0.01em;
+}
+.logo-sub {
+  font-size: 13px;
+  color: var(--text-sec);
+  margin-top: 4px;
+}
+.tabs {
+  display: flex;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 28px;
+}
+.tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-sec);
+  cursor: pointer;
+  border-radius: 9px;
+  transition: all 0.2s;
+  border: none;
+  background: transparent;
+  font-family: var(--font);
+}
+.tab.active {
+  background: white;
+  color: var(--marino);
+  box-shadow: 0 2px 8px rgba(27,42,107,0.12);
+}
+.field { margin-bottom: 16px; }
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  transition: border-color 0.15s;
+  outline: none;
+}
+input:focus { border-color: var(--azul); background: white; }
+.btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--marino);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background 0.15s;
+}
+.btn:hover { background: var(--marino-dark); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.error-msg {
+  background: #FFF5F5;
+  border: 1px solid #FED7D7;
+  color: var(--error);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: none;
+}
+.form-section { display: none; }
+.form-section.active { display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-title">PHOENIX</div>
+    <div class="logo-sub">Presupuestos de Reforma Profesional</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('login')">Entrar</button>
+    <button class="tab" onclick="switchTab('registro')">Registrarse</button>
+  </div>
+
+  <div id="error-msg" class="error-msg"></div>
+
+  <div id="form-login" class="form-section active">
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="tu@email.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn" id="btn-login" onclick="doLogin()">Entrar</button>
+  </div>
+
+  <div id="form-registro" class="form-section">
+    <div class="field">
+      <label>Nombre</label>
+      <input type="text" id="reg-nombre" placeholder="Tu nombre">
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="tu@email.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="reg-pass" placeholder="Mín. 8 caracteres, mayúscula y número" autocomplete="new-password">
+    </div>
+    <button class="btn" id="btn-registro" onclick="doRegistro()">Crear cuenta</button>
+  </div>
+</div>
+
+<script>
+const API = 'https://api.phoenix.madrid';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('form-' + tab).classList.add('active');
+  hideError();
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (!email || !pass) return showError('Rellena todos los campos');
+  const btn = document.getElementById('btn-login');
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  try {
+    const r = await fetch(API + '/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({email, password: pass})
+    });
+    const data = await r.json();
+    if (!r.ok) return showError(data.error || 'Error al entrar');
+    sessionStorage.setItem('token', data.accessToken);
+    sessionStorage.setItem('usuario', JSON.stringify(data.usuario));
+    window.location.href = '/app.html';
+  } catch(e) {
+    showError('Error de conexión. Inténtalo de nuevo.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+}
+
+async function doRegistro() {
+  const nombre = document.getElementById('reg-nombre').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  if (!nombre || !email || !pass) return showError('Rellena todos los campos');
+  const btn = document.getElementById('btn-registro');
+  btn.disabled = true; btn.textContent = 'Creando cuenta...';
+  try {
+    const r = await fetch(API + '/auth/registro', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({email, password: pass, nombre})
+    });
+    const data = await r.json();
+    if (!r.ok) return showError(data.errores?.[0]?.msg || data.error || 'Error al registrarse');
+    sessionStorage.setItem('token', data.accessToken);
+    sessionStorage.setItem('usuario', JSON.stringify(data.usuario));
+    window.location.href = '/app.html';
+  } catch(e) {
+    showError('Error de conexión. Inténtalo de nuevo.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Crear cuenta';
+  }
+}
+
+// Enter key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const loginActive = document.getElementById('form-login').classList.contains('active');
+    if (loginActive) doLogin(); else doRegistro();
+  }
+});
+
+// Si ya hay token válido, ir directo a la app
+if (sessionStorage.getItem('token')) {
+  window.location.href = '/app.html';
+}
+</script>
+</body>
+</html>
