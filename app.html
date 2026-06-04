@@ -3072,9 +3072,84 @@ function rResumen(){
 }
 
 // ══════════════════════════════
+// MODAL COMPRA CRÉDITOS
+// ══════════════════════════════
+function mostrarModalCompra(){
+  var existente=document.getElementById('modal-compra');
+  if(existente)existente.remove();
+  var modal=document.createElement('div');
+  modal.id='modal-compra';
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  modal.innerHTML=
+    '<div style="background:white;border-radius:16px;padding:28px 24px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.3)">'+
+    '<div style="text-align:center;margin-bottom:20px">'+
+    '<div style="font-size:32px;margin-bottom:8px">📄</div>'+
+    '<div style="font-size:18px;font-weight:700;color:#1B2A6B;margin-bottom:6px">Para descargar el PDF</div>'+
+    '<div style="font-size:13px;color:#666">Elige tu plan y obtén acceso al presupuesto profesional</div>'+
+    '</div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">'+
+    '<button onclick="iniciarPago('vivienda_normal')" style="background:#EEF2FF;border:2px solid #1B2A6B;border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;font-family:inherit">'+
+    '<div style="font-size:14px;font-weight:700;color:#1B2A6B">Vivienda Normal</div>'+
+    '<div style="font-size:12px;color:#555;margin-top:2px">Hasta 5 estancias · 5 créditos</div>'+
+    '<div style="font-size:18px;font-weight:700;color:#1B2A6B;margin-top:4px">30 €</div>'+
+    '</button>'+
+    '<button onclick="iniciarPago('vivienda_grande')" style="background:#EEF2FF;border:2px solid #1B2A6B;border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;font-family:inherit">'+
+    '<div style="font-size:14px;font-weight:700;color:#1B2A6B">Vivienda Grande</div>'+
+    '<div style="font-size:12px;color:#555;margin-top:2px">Hasta 7 estancias · 7 créditos</div>'+
+    '<div style="font-size:18px;font-weight:700;color:#1B2A6B;margin-top:4px">50 €</div>'+
+    '</button>'+
+    '<button onclick="iniciarPago('acceso_libre')" style="background:#1B2A6B;border:2px solid #1B2A6B;border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;font-family:inherit">'+
+    '<div style="font-size:14px;font-weight:700;color:white">Acceso Libre ⭐</div>'+
+    '<div style="font-size:12px;color:#aac4ff;margin-top:2px">Créditos ilimitados · Suscripción mensual</div>'+
+    '<div style="font-size:18px;font-weight:700;color:white;margin-top:4px">75 €/mes</div>'+
+    '</button>'+
+    '</div>'+
+    '<button onclick="document.getElementById('modal-compra').remove()" style="width:100%;padding:12px;background:transparent;border:1.5px solid #ddd;border-radius:10px;font-size:14px;color:#888;cursor:pointer;font-family:inherit">Cancelar</button>'+
+    '</div>';
+  document.body.appendChild(modal);
+}
+
+async function iniciarPago(paquete){
+  var btn=event.currentTarget;
+  btn.disabled=true;
+  btn.style.opacity='0.6';
+  try{
+    var r=await fetch(window.PHOENIX_API+'/pagos/checkout',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+window.PHOENIX_TOKEN},
+      body:JSON.stringify({paquete:paquete})
+    });
+    var d=await r.json();
+    if(d.url){
+      window.location.href=d.url;
+    }else{
+      alert(d.error||'Error al iniciar el pago');
+      btn.disabled=false;btn.style.opacity='1';
+    }
+  }catch(e){
+    alert('Error de conexión');
+    btn.disabled=false;btn.style.opacity='1';
+  }
+}
+
+// ══════════════════════════════
 // PDF
 // ══════════════════════════════
-function imprimirPDF(){
+async function imprimirPDF(){
+  try{
+    var r=await fetch(window.PHOENIX_API+'/pagos/creditos',{
+      headers:{'Authorization':'Bearer '+window.PHOENIX_TOKEN}
+    });
+    var d=await r.json();
+    if(!d.acceso_libre && (d.creditos===null||d.creditos<=0)){
+      mostrarModalCompra();
+      return;
+    }
+  }catch(e){}
+  _generarPDF();
+}
+
+function _generarPDF(){
   var t=adjGlobal(),all=getAllP();
   var estHtmlPrint=Object.entries(presu).map(function(kv){
     var estKey=kv[0],est=kv[1];
